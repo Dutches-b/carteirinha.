@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerador de Carteirinha Universitária</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root{
+    --cor:#1e3a8a;
+    --cor2:#3b82f6;
+    --bg:#0f172a;
+    --painel:#111827;
+    --borda:#1f2937;
+    --texto:#e5e7eb;
+    --sub:#9ca3af;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    background:radial-gradient(circle at 20% 0%,#1e293b 0%,var(--bg) 60%);
+    color:var(--texto);min-height:100vh;
+  }
+  header{padding:28px 32px 8px}
+  header h1{font-size:22px;font-weight:800;letter-spacing:-.02em}
+  header p{color:var(--sub);font-size:14px;margin-top:4px}
+  main{
+    display:grid;grid-template-columns:380px 1fr;gap:28px;
+    padding:20px 32px 40px;max-width:1300px;margin:0 auto;
+  }
+  @media (max-width:900px){main{grid-template-columns:1fr;padding:16px}}
+
+  /* ---------- Formulário ---------- */
+  .painel{
+    background:var(--painel);border:1px solid var(--borda);border-radius:16px;
+    padding:20px;display:flex;flex-direction:column;gap:14px;height:fit-content;
+  }
+  .painel h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--sub);font-weight:600}
+  .campo{display:flex;flex-direction:column;gap:6px}
+  .campo label{font-size:12px;color:var(--sub);font-weight:500}
+  .campo input,.campo select{
+    background:#0b1220;border:1px solid var(--borda);color:var(--texto);
+    border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;outline:none;
+    transition:border-color .15s;
+  }
+  .campo input:focus,.campo select:focus{border-color:var(--cor2)}
+  .linha{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .upload{
+    border:1.5px dashed #334155;border-radius:12px;padding:14px;text-align:center;
+    cursor:pointer;font-size:13px;color:var(--sub);transition:.15s;
+  }
+  .upload:hover,.upload.arrastando{border-color:var(--cor2);color:var(--texto);background:#0b1220}
+  .upload input{display:none}
+  .cores{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .cores button{
+    width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;
+  }
+  .cores button.ativa{border-color:#fff}
+  .cores input[type=color]{width:32px;height:32px;border:none;background:none;cursor:pointer;padding:0}
+  .botoes{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{
+    flex:1;padding:11px 14px;border-radius:10px;border:1px solid var(--borda);
+    background:#1f2937;color:var(--texto);font:inherit;font-size:14px;font-weight:600;cursor:pointer;
+  }
+  .btn.primario{background:var(--cor2);border-color:var(--cor2);color:#fff}
+  .btn:hover{filter:brightness(1.1)}
+
+  /* ---------- Preview ---------- */
+  .preview{display:flex;flex-direction:column;align-items:center;gap:18px;padding-top:10px}
+  .dica{color:var(--sub);font-size:13px}
+  .cena{perspective:1600px;width:100%;max-width:640px}
+  .cartao{
+    position:relative;width:100%;aspect-ratio:85.6/54;
+    transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.8,.2,1);cursor:pointer;
+  }
+  .cartao.virado{transform:rotateY(180deg)}
+  .face{
+    position:absolute;inset:0;border-radius:22px;overflow:hidden;backface-visibility:hidden;
+    background:#fff;color:#0f172a;box-shadow:0 30px 60px -20px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.06);
+    container-type:inline-size;
+  }
+  .verso{transform:rotateY(180deg)}
+
+  /* Frente */
+  .faixa{
+    position:absolute;left:0;top:0;right:0;height:24%;
+    background:linear-gradient(120deg,var(--cor) 0%,var(--cor2) 100%);
+    display:flex;align-items:center;gap:2.4cqw;padding:0 4cqw;color:#fff;
+  }
+  .logo{
+    width:9cqw;height:9cqw;border-radius:2cqw;background:rgba(255,255,255,.18);
+    display:grid;place-items:center;font-weight:800;font-size:3.6cqw;flex-shrink:0;overflow:hidden;
+  }
+  .logo img{width:100%;height:100%;object-fit:contain}
+  .inst-nome{font-weight:800;font-size:3.4cqw;line-height:1.1;letter-spacing:-.01em}
+  .inst-sub{font-size:2cqw;opacity:.85;margin-top:.4cqw;text-transform:uppercase;letter-spacing:.12em}
+  .tipo{
+    margin-left:auto;background:rgba(255,255,255,.2);padding:1cqw 2.2cqw;border-radius:99px;
+    font-size:1.9cqw;font-weight:700;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;
+  }
+  .corpo{position:absolute;left:4cqw;right:4cqw;top:29%;bottom:6%;display:flex;gap:4cqw}
+  .foto{
+    width:24cqw;height:30cqw;border-radius:2.4cqw;flex-shrink:0;overflow:hidden;
+    background:#e2e8f0;display:grid;place-items:center;color:#94a3b8;font-size:2cqw;text-align:center;
+    border:.5cqw solid #fff;box-shadow:0 0 0 .3cqw var(--cor2);
+  }
+  .foto img{width:100%;height:100%;object-fit:cover}
+  .dados{flex:1;display:flex;flex-direction:column;gap:1.6cqw;min-width:0}
+  .rot{font-size:1.7cqw;text-transform:uppercase;letter-spacing:.12em;color:#64748b;font-weight:600}
+  .val{font-size:2.8cqw;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .val.nome{font-size:3.8cqw;font-weight:800;letter-spacing:-.01em;white-space:normal;line-height:1.1}
+  .val.mono{font-family:'JetBrains Mono',monospace;font-weight:500}
+  .grade{display:grid;grid-template-columns:1fr 1fr;gap:1.6cqw 3cqw}
+  .selo{
+    position:absolute;right:4cqw;bottom:5%;width:11cqw;height:11cqw;border-radius:50%;
+    border:.4cqw solid var(--cor2);color:var(--cor2);display:grid;place-items:center;text-align:center;
+    font-size:1.5cqw;font-weight:800;letter-spacing:.06em;transform:rotate(-14deg);opacity:.55;line-height:1.2;
+  }
+  .modelo{
+    position:absolute;left:0;right:0;bottom:0;height:5%;display:grid;place-items:center;
+    font-size:1.5cqw;letter-spacing:.3em;color:#94a3b8;font-weight:600;background:#f1f5f9;
+  }
+
+  /* Verso */
+  .tarja{position:absolute;left:0;right:0;top:9%;height:15%;background:#111827}
+  .verso-corpo{position:absolute;left:5cqw;right:5cqw;top:30%;bottom:8%;display:flex;flex-direction:column;gap:2cqw}
+  .verso-corpo p{font-size:2cqw;color:#475569;line-height:1.45}
+  .assin{margin-top:auto;display:flex;gap:4cqw;align-items:flex-end}
+  .assin div{flex:1;border-top:.25cqw solid #94a3b8;padding-top:.8cqw;font-size:1.7cqw;color:#64748b;text-align:center}
+  .barras{display:flex;flex-direction:column;align-items:center;gap:.6cqw}
+  .barras svg{height:9cqw;width:100%}
+  .barras span{font-family:'JetBrains Mono',monospace;font-size:1.8cqw;letter-spacing:.2em}
+  .verso .faixa-inf{
+    position:absolute;left:0;right:0;bottom:0;height:5%;
+    background:linear-gradient(120deg,var(--cor) 0%,var(--cor2) 100%);
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Gerador de Carteirinha Universitária</h1>
+  <p>Preencha os campos e veja a carteirinha mudar em tempo real. Clique no cartão para ver o verso.</p>
+</header>
+
+<main>
+  <!-- Formulário -->
+  <section class="painel">
+    <h2>Dados do estudante</h2>
+
+    <label class="upload" id="uploadFoto">
+      <input type="file" accept="image/*" id="inFoto">
+      📷 Clique ou arraste uma <b>foto</b>
+    </label>
+
+    <div class="campo"><label>Nome completo</label><input id="inNome" value="Ana Clara Souza"></div>
+    <div class="campo"><label>Curso</label><input id="inCurso" value="Ciência da Computação"></div>
+    <div class="linha">
+      <div class="campo"><label>Matrícula</label><input id="inMatricula" value="2026104587"></div>
+      <div class="campo"><label>Nível</label>
+        <select id="inTipo"><option>Graduação</option><option>Pós-Graduação</option><option>Mestrado</option><option>Doutorado</option><option>Técnico</option></select>
+      </div>
+    </div>
+    <div class="linha">
+      <div class="campo"><label>Nascimento</label><input id="inNasc" type="date" value="2004-03-15"></div>
+      <div class="campo"><label>Validade</label><input id="inValidade" type="month" value="2027-12"></div>
+    </div>
+
+    <h2 style="margin-top:6px">Instituição</h2>
+    <div class="campo"><label>Nome da instituição</label><input id="inInst" value="Universidade Exemplo"></div>
+    <div class="campo"><label>Campus / Unidade</label><input id="inCampus" value="Campus Central"></div>
+
+    <label class="upload" id="uploadLogo">
+      <input type="file" accept="image/*" id="inLogo">
+      🏛️ Logo da instituição (opcional)
+    </label>
+
+    <div class="campo"><label>Cor do cartão</label>
+      <div class="cores" id="cores"></div>
+    </div>
+
+    <div class="botoes">
+      <button class="btn" id="btnVirar">↻ Virar</button>
+      <button class="btn" id="btnLimpar">Limpar</button>
+    </div>
+    <div class="botoes">
+      <button class="btn primario" id="btnFrente">⬇ Baixar frente</button>
+      <button class="btn primario" id="btnVerso">⬇ Baixar verso</button>
+    </div>
+  </section>
+
+  <!-- Preview -->
+  <section class="preview">
+    <div class="cena">
+      <div class="cartao" id="cartao">
+        <!-- FRENTE -->
+        <div class="face frente" id="faceFrente">
+          <div class="faixa">
+            <div class="logo" id="outLogo">UE</div>
+            <div>
+              <div class="inst-nome" id="outInst">Universidade Exemplo</div>
+              <div class="inst-sub" id="outCampus">Campus Central</div>
+            </div>
+            <div class="tipo" id="outTipo">Graduação</div>
+          </div>
+          <div class="corpo">
+            <div class="foto" id="outFoto">Sua foto<br>aqui</div>
+            <div class="dados">
+              <div><div class="rot">Nome</div><div class="val nome" id="outNome">Ana Clara Souza</div></div>
+              <div><div class="rot">Curso</div><div class="val" id="outCurso">Ciência da Computação</div></div>
+              <div class="grade">
+                <div><div class="rot">Matrícula</div><div class="val mono" id="outMatricula">2026104587</div></div>
+                <div><div class="rot">Nascimento</div><div class="val mono" id="outNasc">15/03/2004</div></div>
+                <div><div class="rot">Validade</div><div class="val mono" id="outValidade">12/2027</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="selo">ESTU<br>DANTE</div>
+          <div class="modelo">MODELO ILUSTRATIVO · SEM VALIDADE</div>
+        </div>
+
+        <!-- VERSO -->
+        <div class="face verso" id="faceVerso">
+          <div class="tarja"></div>
+          <div class="verso-corpo">
+            <p>Este cartão é pessoal e intransferível. Em caso de perda, comunique a secretaria da <b id="outInst2">Universidade Exemplo</b>. Se encontrado, favor devolver à instituição.</p>
+            <div class="barras">
+              <svg id="barcode" preserveAspectRatio="none"></svg>
+              <span id="outCodigo">2026104587</span>
+            </div>
+            <div class="assin">
+              <div>Assinatura do estudante</div>
+              <div>Secretaria acadêmica</div>
+            </div>
+          </div>
+          <div class="faixa-inf"></div>
+        </div>
+      </div>
+    </div>
+    <div class="dica">Dica: os dados ficam salvos no seu navegador.</div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const CHAVE = 'carteirinha-v1';
+const PALETA = [
+  ['#1e3a8a','#3b82f6'], ['#064e3b','#10b981'], ['#7f1d1d','#ef4444'],
+  ['#4c1d95','#8b5cf6'], ['#78350f','#f59e0b'], ['#0f172a','#475569'], ['#831843','#ec4899']
+];
+const campos = ['Nome','Curso','Matricula','Tipo','Nasc','Validade','Inst','Campus'];
+let estado = { foto:null, logo:null, cor:PALETA[0] };
+
+/* ---------- Persistência ---------- */
+function salvar(){
+  const d = { ...estado };
+  campos.forEach(c => d[c] = $('in'+c).value);
+  try { localStorage.setItem(CHAVE, JSON.stringify(d)); } catch(e) {}
+}
+function carregar(){
+  try {
+    const d = JSON.parse(localStorage.getItem(CHAVE));
+    if (!d) return;
+    campos.forEach(c => { if (d[c] !== undefined) $('in'+c).value = d[c]; });
+    estado.foto = d.foto || null; estado.logo = d.logo || null; estado.cor = d.cor || PALETA[0];
+  } catch(e) {}
+}
+
+/* ---------- Formatação ---------- */
+const fmtData = v => { if(!v) return '—'; const [a,m,d] = v.split('-'); return `${d}/${m}/${a}`; };
+const fmtMes  = v => { if(!v) return '—'; const [a,m] = v.split('-'); return `${m}/${a}`; };
+const iniciais = s => s.split(/\s+/).filter(w => w.length > 2 || /^[A-Z]/.test(w))
+  .slice(0,3).map(w => w[0]).join('').toUpperCase() || '?';
+
+/* ---------- Código de barras (Code 39) ---------- */
+const C39 = {'0':'000110100','1':'100100001','2':'001100001','3':'101100000','4':'000110001','5':'100110000','6':'001110000','7':'000100101','8':'100100100','9':'001100100','A':'100001001','B':'001001001','C':'101001000','D':'000011001','E':'100011000','F':'001011000','G':'000001101','H':'100001100','I':'001001100','J':'000011100','K':'100000011','L':'001000011','M':'101000010','N':'000010011','O':'100010010','P':'001010010','Q':'000000111','R':'100000110','S':'001000110','T':'000010110','U':'110000001','V':'011000001','W':'111000000','X':'010010001','Y':'110010000','Z':'011010000','-':'010000101','.':'110000100',' ':'011000100','*':'010010100'};
+function desenharBarras(txt){
+  const s = '*' + (txt.toUpperCase().replace(/[^0-9A-Z.\- ]/g,'') || '0') + '*';
+  let x = 0, rects = '';
+  for (const ch of s){
+    C39[ch].split('').forEach((b,i) => {
+      const w = b === '1' ? 3 : 1;
+      if (i % 2 === 0) rects += `<rect x="${x}" y="0" width="${w}" height="40"/>`;
+      x += w;
+    });
+    x += 1;
+  }
+  const svg = $('barcode');
+  svg.setAttribute('viewBox', `0 0 ${x} 40`);
+  svg.innerHTML = rects;
+}
+
+/* ---------- Render ---------- */
+function render(){
+  const v = c => $('in'+c).value.trim();
+  $('outNome').textContent = v('Nome') || 'Nome do estudante';
+  $('outCurso').textContent = v('Curso') || '—';
+  $('outMatricula').textContent = v('Matricula') || '—';
+  $('outCodigo').textContent = v('Matricula') || '—';
+  $('outTipo').textContent = v('Tipo');
+  $('outNasc').textContent = fmtData(v('Nasc'));
+  $('outValidade').textContent = fmtMes(v('Validade'));
+  $('outInst').textContent = v('Inst') || 'Instituição';
+  $('outInst2').textContent = v('Inst') || 'Instituição';
+  $('outCampus').textContent = v('Campus');
+
+  $('outFoto').innerHTML = estado.foto ? `<img src="${estado.foto}" alt="">` : 'Sua foto<br>aqui';
+  $('outLogo').innerHTML = estado.logo ? `<img src="${estado.logo}" alt="">` : iniciais(v('Inst') || 'U');
+
+  document.documentElement.style.setProperty('--cor', estado.cor[0]);
+  document.documentElement.style.setProperty('--cor2', estado.cor[1]);
+  desenharBarras(v('Matricula'));
+  pintarPaleta();
+  salvar();
+}
+
+/* ---------- Paleta ---------- */
+function pintarPaleta(){
+  const box = $('cores');
+  box.innerHTML = '';
+  PALETA.forEach(p => {
+    const b = document.createElement('button');
+    b.style.background = `linear-gradient(135deg,${p[0]},${p[1]})`;
+    if (p[0] === estado.cor[0] && p[1] === estado.cor[1]) b.classList.add('ativa');
+    b.onclick = () => { estado.cor = p; render(); };
+    box.appendChild(b);
+  });
+  const custom = document.createElement('input');
+  custom.type = 'color'; custom.value = estado.cor[1]; custom.title = 'Cor personalizada';
+  custom.oninput = e => { estado.cor = [escurecer(e.target.value), e.target.value]; render(); };
+  box.appendChild(custom);
+}
+function escurecer(hex){
+  const n = parseInt(hex.slice(1),16);
+  const f = v => Math.max(0, Math.round(v * .45)).toString(16).padStart(2,'0');
+  return '#' + f(n>>16) + f((n>>8)&255) + f(n&255);
+}
+
+/* ---------- Upload de imagens ---------- */
+function lerImagem(file, maxLado, cb){
+  if (!file || !file.type.startsWith('image/')) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, maxLado / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = img.width * k; c.height = img.height * k;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      cb(c.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', .9));
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(file);
+}
+function configurarUpload(zonaId, inputId, chave, maxLado){
+  const zona = $(zonaId), inp = $(inputId);
+  inp.onchange = e => lerImagem(e.target.files[0], maxLado, d => { estado[chave] = d; render(); });
+  ['dragenter','dragover'].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.add('arrastando'); }));
+  ['dragleave','drop'].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.remove('arrastando'); }));
+  zona.addEventListener('drop', e => lerImagem(e.dataTransfer.files[0], maxLado, d => { estado[chave] = d; render(); }));
+}
+
+/* ---------- Download PNG ---------- */
+async function baixar(lado){
+  const cartao = $('cartao');
+  const estavaVirado = cartao.classList.contains('virado');
+  // Renderiza a face sozinha, sem a rotação 3D
+  const face = $(lado === 'frente' ? 'faceFrente' : 'faceVerso');
+  const clone = face.cloneNode(true);
+  const largura = cartao.offsetWidth;
+  Object.assign(clone.style, { position:'fixed', left:'-9999px', top:'0', width:largura+'px',
+    height:cartao.offsetHeight+'px', transform:'none', boxShadow:'none' });
+  document.body.appendChild(clone);
+  try {
+    const canvas = await html2canvas(clone, { scale: 1000 / largura * 1.5, backgroundColor: null, useCORS: true });
+    const a = document.createElement('a');
+    a.download = `carteirinha-${lado}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  } finally {
+    clone.remove();
+    cartao.classList.toggle('virado', estavaVirado);
+  }
+}
+
+/* ---------- Eventos ---------- */
+campos.forEach(c => $('in'+c).addEventListener('input', render));
+$('cartao').onclick = () => $('cartao').classList.toggle('virado');
+$('btnVirar').onclick = () => $('cartao').classList.toggle('virado');
+$('btnFrente').onclick = () => baixar('frente');
+$('btnVerso').onclick = () => baixar('verso');
+$('btnLimpar').onclick = () => {
+  campos.forEach(c => { const el = $('in'+c); if (el.tagName !== 'SELECT') el.value = ''; });
+  estado = { foto:null, logo:null, cor:PALETA[0] };
+  render();
+};
+configurarUpload('uploadFoto','inFoto','foto',600);
+configurarUpload('uploadLogo','inLogo','logo',300);
+
+carregar();
+render();
+</script>
+</body>
+</html>
