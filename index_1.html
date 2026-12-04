@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b1120">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Carteirinha">
+<title>Carteirinha Universitária</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root{
+    --cor:#1e3a8a; --cor2:#3b82f6;
+    --bg:#0b1120; --painel:#121a2b; --campo:#0b1220; --borda:#1f2a3d;
+    --texto:#e5e7eb; --sub:#94a3b8;
+    --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg);overflow-x:hidden;max-width:100%}
+  body{font-family:'Inter',system-ui,sans-serif;color:var(--texto);min-height:100dvh}
+  button{font:inherit;cursor:pointer}
+
+  .tela{display:none;min-height:100dvh}
+  .tela.ativa{display:block}
+
+  /* ================= EDITOR ================= */
+  .topo{
+    position:sticky;top:0;z-index:10;padding:calc(14px + var(--safe-t)) 20px 14px;
+    background:rgba(11,17,32,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--borda);display:flex;align-items:center;justify-content:space-between;
+  }
+  .topo h1{font-size:17px;font-weight:700;letter-spacing:-.01em}
+  .topo .link{background:none;border:none;color:var(--cor2);font-weight:600;font-size:15px}
+
+  .editor{
+    display:grid;grid-template-columns:minmax(0,1fr);gap:20px;
+    padding:20px 16px calc(110px + var(--safe-b));max-width:1100px;margin:0 auto;
+  }
+  @media (min-width:900px){
+    .editor{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;padding:28px 28px 120px}
+    .editor .previa{position:sticky;top:90px;height:fit-content}
+  }
+  .previa{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .previa .cena{max-width:520px}
+  .dica{color:var(--sub);font-size:12.5px;text-align:center}
+
+  .formulario{display:flex;flex-direction:column;gap:16px}
+  .grupo{background:var(--painel);border:1px solid var(--borda);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+  .grupo h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--sub);font-weight:600}
+  .campo{display:flex;flex-direction:column;gap:6px}
+  .campo label{font-size:12.5px;color:var(--sub);font-weight:500}
+  .campo input,.campo select{
+    width:100%;min-width:0;max-width:100%;background:var(--campo);border:1px solid var(--borda);color:var(--texto);
+    border-radius:12px;padding:13px 14px;font:inherit;font-size:16px;outline:none;transition:border-color .15s;
+    -webkit-appearance:none;appearance:none;min-height:48px;
+  }
+  .campo select{background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(135deg,var(--sub) 50%,transparent 50%);
+    background-position:calc(100% - 20px) 21px,calc(100% - 15px) 21px;background-size:5px 5px;background-repeat:no-repeat}
+  .campo input:focus,.campo select:focus{border-color:var(--cor2)}
+  .campo input::-webkit-date-and-time-value{text-align:left}
+  .linha{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .campo{min-width:0}
+
+  .fotos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .upload{
+    position:relative;border:1.5px dashed #334155;border-radius:14px;padding:14px 10px;min-height:96px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;
+    cursor:pointer;font-size:13px;color:var(--sub);transition:.15s;overflow:hidden;
+  }
+  .upload .ico{font-size:22px}
+  .upload:hover,.upload.arrastando{border-color:var(--cor2);color:var(--texto)}
+  .upload input{display:none}
+  .upload.tem{border-style:solid;border-color:var(--borda);color:var(--texto)}
+  .upload .mini{width:44px;height:44px;border-radius:10px;object-fit:cover;background:#fff}
+  .upload .tirar{
+    position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;border:none;
+    background:#1f2937;color:#fff;font-size:13px;display:none;line-height:24px;
+  }
+  .upload.tem .tirar{display:block}
+
+  .cores{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .cores button{width:36px;height:36px;border-radius:50%;border:2px solid transparent}
+  .cores button.ativa{border-color:#fff;box-shadow:0 0 0 2px var(--bg) inset}
+  .cores label{width:36px;height:36px;border-radius:50%;border:1.5px dashed #475569;display:grid;place-items:center;color:var(--sub);font-size:18px;position:relative;overflow:hidden}
+  .cores input[type=color]{position:absolute;inset:0;opacity:0;cursor:pointer}
+
+  .limpar{background:none;border:none;color:#f87171;font-size:14px;font-weight:500;padding:6px;align-self:center}
+
+  .barra{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;padding:12px 16px calc(12px + var(--safe-b));
+    background:linear-gradient(to top,var(--bg) 60%,rgba(11,17,32,0));
+    display:flex;justify-content:center;
+  }
+  .btn-principal{
+    width:100%;max-width:520px;padding:16px;border:none;border-radius:16px;
+    background:linear-gradient(120deg,var(--cor) 0%,var(--cor2) 100%);color:#fff;font-size:16px;font-weight:700;
+    box-shadow:0 12px 30px -10px var(--cor2);
+  }
+  .btn-principal:active{transform:scale(.98)}
+
+  /* ================= VISUALIZAR ================= */
+  #telaVer{background:radial-gradient(ellipse at 50% 30%,#1a2540 0%,#05080f 70%)}
+  #telaVer.ativa{display:flex;flex-direction:column}
+  .ver-topo{
+    padding:calc(14px + var(--safe-t)) 16px 8px;display:flex;align-items:center;justify-content:space-between;
+  }
+  .ver-topo button{background:rgba(255,255,255,.08);border:none;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;font-weight:600}
+  .ver-topo span{font-size:14px;color:var(--sub);font-weight:500}
+  .ver-palco{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:12px 16px}
+  .ver-palco .cena{max-width:min(560px,calc((100dvh - 260px) * 1.585))}
+  .ver-palco .dica{font-size:13px}
+  .ver-acoes{
+    display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 16px calc(18px + var(--safe-b));
+    max-width:560px;width:100%;margin:0 auto;
+  }
+  .ver-acoes button{
+    padding:15px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06);
+    color:#fff;font-size:14.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .ver-acoes button.cheio{grid-column:1/-1;background:linear-gradient(120deg,var(--cor) 0%,var(--cor2) 100%);border:none}
+  .ver-acoes button:disabled{opacity:.5}
+
+  .aviso{
+    position:fixed;left:50%;top:calc(70px + var(--safe-t));transform:translate(-50%,-20px);opacity:0;
+    background:#111827;border:1px solid var(--borda);color:#fff;padding:11px 18px;border-radius:99px;font-size:14px;
+    transition:.25s;pointer-events:none;z-index:50;white-space:nowrap;
+  }
+  .aviso.mostra{opacity:1;transform:translate(-50%,0)}
+
+  /* ================= CARTÃO ================= */
+  .cena{perspective:1600px;width:100%}
+  .cartao{
+    position:relative;width:100%;aspect-ratio:85.6/54;
+    transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.8,.2,1);cursor:pointer;
+  }
+  .cartao.virado{transform:rotateY(180deg)}
+  .face{
+    position:absolute;inset:0;border-radius:4cqw;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    background:#fff;color:#0f172a;box-shadow:0 30px 60px -20px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.06);
+    container-type:inline-size;
+  }
+  .verso{transform:rotateY(180deg)}
+  .faixa{
+    position:absolute;left:0;top:0;right:0;height:24%;
+    background:linear-gradient(120deg,var(--cor) 0%,var(--cor2) 100%);
+    display:flex;align-items:center;gap:2.4cqw;padding:0 4cqw;color:#fff;
+  }
+  .logo{width:9cqw;height:9cqw;border-radius:2cqw;background:rgba(255,255,255,.18);display:grid;place-items:center;font-weight:800;font-size:3.6cqw;flex-shrink:0;overflow:hidden}
+  .logo img{width:100%;height:100%;object-fit:contain}
+  .inst{min-width:0}
+  .inst-nome{font-weight:800;font-size:3.4cqw;line-height:1.1;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .inst-sub{font-size:2cqw;opacity:.85;margin-top:.4cqw;text-transform:uppercase;letter-spacing:.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tipo{margin-left:auto;background:rgba(255,255,255,.2);padding:1cqw 2.2cqw;border-radius:99px;font-size:1.9cqw;font-weight:700;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+  .corpo{position:absolute;left:4cqw;right:4cqw;top:29%;bottom:6%;display:flex;gap:4cqw}
+  .foto{width:24cqw;height:30cqw;border-radius:2.4cqw;flex-shrink:0;overflow:hidden;background:#e2e8f0;display:grid;place-items:center;color:#94a3b8;font-size:2cqw;text-align:center;border:.5cqw solid #fff;box-shadow:0 0 0 .3cqw var(--cor2)}
+  .foto img{width:100%;height:100%;object-fit:cover}
+  .dados{flex:1;display:flex;flex-direction:column;gap:1.6cqw;min-width:0}
+  .rot{font-size:1.7cqw;text-transform:uppercase;letter-spacing:.12em;color:#64748b;font-weight:600}
+  .val{font-size:2.8cqw;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .val.nome{font-size:3.8cqw;font-weight:800;letter-spacing:-.01em;white-space:normal;line-height:1.1;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .val.mono{font-family:'JetBrains Mono',monospace;font-weight:500}
+  .grade{display:grid;grid-template-columns:1fr 1fr;gap:1.6cqw 3cqw}
+  .selo{position:absolute;right:4cqw;bottom:5%;width:11cqw;height:11cqw;border-radius:50%;border:.4cqw solid var(--cor2);color:var(--cor2);display:grid;place-items:center;text-align:center;font-size:1.5cqw;font-weight:800;letter-spacing:.06em;transform:rotate(-14deg);opacity:.55;line-height:1.2}
+  .tarja{position:absolute;left:0;right:0;top:9%;height:15%;background:#111827}
+  .verso-corpo{position:absolute;left:5cqw;right:5cqw;top:30%;bottom:8%;display:flex;flex-direction:column;gap:2cqw}
+  .verso-corpo p{font-size:2cqw;color:#475569;line-height:1.45}
+  .assin{margin-top:auto;display:flex;gap:4cqw;align-items:flex-end}
+  .assin div{flex:1;border-top:.25cqw solid #94a3b8;padding-top:.8cqw;font-size:1.7cqw;color:#64748b;text-align:center}
+  .barras{display:flex;flex-direction:column;align-items:center;gap:.6cqw}
+  .barras svg{height:9cqw;width:100%}
+  .barras span{font-family:'JetBrains Mono',monospace;font-size:1.8cqw;letter-spacing:.2em}
+  .faixa-inf{position:absolute;left:0;right:0;bottom:0;height:5%;background:linear-gradient(120deg,var(--cor) 0%,var(--cor2) 100%)}
+  .modelo{position:absolute;right:5cqw;top:3%;font-size:1.3cqw;letter-spacing:.08em;color:#cbd5e1;font-weight:500}
+  .assin div{position:relative}
+  .assin img{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);height:7cqw;max-width:100%;object-fit:contain}
+
+  /* ================= ASSINATURA ================= */
+  .assin-previa{
+    background:#fff;border-radius:12px;height:80px;display:grid;place-items:center;color:#94a3b8;font-size:14px;overflow:hidden;
+  }
+  .assin-previa img{max-height:66px;max-width:90%}
+  .btn-sec{
+    padding:13px;border-radius:12px;border:1px solid var(--borda);background:var(--campo);color:var(--texto);font-size:15px;font-weight:600;
+  }
+  .folha{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
+  .folha.aberta{display:flex}
+  @media (min-width:700px){.folha{align-items:center}}
+  .folha-caixa{
+    width:100%;max-width:640px;background:var(--painel);border:1px solid var(--borda);border-radius:22px 22px 0 0;
+    padding:18px 16px calc(18px + var(--safe-b));display:flex;flex-direction:column;gap:12px;
+  }
+  @media (min-width:700px){.folha-caixa{border-radius:22px}}
+  .folha-caixa h3{font-size:17px;font-weight:700}
+  .folha-caixa p{font-size:13px;color:var(--sub)}
+  .pad{position:relative;background:#fff;border-radius:14px;width:100%;height:min(46vw,280px,40dvh);touch-action:none;overflow:hidden}
+  .pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+  .pad::after{content:'';position:absolute;left:8%;right:8%;bottom:24%;border-top:1.5px dashed #cbd5e1;pointer-events:none}
+  .folha-botoes{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px}
+  .folha-botoes .ok{background:linear-gradient(120deg,var(--cor) 0%,var(--cor2) 100%);border:none;color:#fff}
+  .ver-acoes{grid-template-columns:1fr 1fr 1fr}
+</style>
+</head>
+<body>
+
+<!-- ================= TELA 1: EDITOR ================= -->
+<section class="tela ativa" id="telaEditar">
+  <div class="topo">
+    <h1>Minha carteirinha</h1>
+    <button class="link" id="btnVerTopo">Ver pronta</button>
+  </div>
+
+  <div class="editor">
+    <div class="previa">
+      <div class="cena" id="cenaEditor"></div>
+      <div class="dica">Toque no cartão para ver o verso</div>
+    </div>
+
+    <div class="formulario">
+      <div class="grupo">
+        <h2>Imagens</h2>
+        <div class="fotos">
+          <label class="upload" id="upFoto">
+            <input type="file" accept="image/*" id="inFoto">
+            <span class="ico">📷</span><span class="txt">Sua foto</span>
+            <button type="button" class="tirar" data-tirar="foto">✕</button>
+          </label>
+          <label class="upload" id="upLogo">
+            <input type="file" accept="image/*" id="inLogo">
+            <span class="ico">🏛️</span><span class="txt">Logo (opcional)</span>
+            <button type="button" class="tirar" data-tirar="logo">✕</button>
+          </label>
+        </div>
+      </div>
+
+      <div class="grupo">
+        <h2>Estudante</h2>
+        <div class="campo"><label for="inNome">Nome completo</label><input id="inNome" autocomplete="name" placeholder="Seu nome"></div>
+        <div class="campo"><label for="inCurso">Curso</label><input id="inCurso" placeholder="Ex: Engenharia Civil"></div>
+        <div class="linha">
+          <div class="campo"><label for="inMatricula">Matrícula</label><input id="inMatricula" inputmode="text" placeholder="0000000"></div>
+          <div class="campo"><label for="inTipo">Nível</label>
+            <select id="inTipo"><option>Graduação</option><option>Pós-Graduação</option><option>Mestrado</option><option>Doutorado</option><option>Técnico</option></select>
+          </div>
+        </div>
+        <div class="linha">
+          <div class="campo"><label for="inNasc">Nascimento</label><input id="inNasc" type="date"></div>
+          <div class="campo"><label for="inValidade">Validade</label><input id="inValidade" type="month"></div>
+        </div>
+      </div>
+
+      <div class="grupo">
+        <h2>Instituição</h2>
+        <div class="campo"><label for="inInst">Nome da instituição</label><input id="inInst" placeholder="Ex: Universidade Exemplo"></div>
+        <div class="campo"><label for="inCampus">Campus / Unidade</label><input id="inCampus" placeholder="Ex: Campus Central"></div>
+      </div>
+
+      <div class="grupo">
+        <h2>Assinatura</h2>
+        <div class="assin-previa" id="assinPrevia">Sem assinatura</div>
+        <div class="linha">
+          <button type="button" class="btn-sec" id="btnAssinar">✍️ Assinar</button>
+          <button type="button" class="btn-sec" id="btnTirarAssin">Remover</button>
+        </div>
+      </div>
+
+      <div class="grupo">
+        <h2>Cor do cartão</h2>
+        <div class="cores" id="cores"></div>
+      </div>
+
+      <button class="limpar" id="btnLimpar">Apagar tudo e começar de novo</button>
+    </div>
+  </div>
+
+  <div class="barra"><button class="btn-principal" id="btnFinalizar">Finalizar carteirinha ✓</button></div>
+</section>
+
+<!-- ================= TELA 2: PRONTA ================= -->
+<section class="tela" id="telaVer">
+  <div class="ver-topo">
+    <button id="btnEditar">← Editar</button>
+    <span>Carteirinha pronta</span>
+    <span style="width:70px"></span>
+  </div>
+  <div class="ver-palco">
+    <div class="cena" id="cenaVer"></div>
+    <div class="dica">Toque no cartão para virar</div>
+  </div>
+  <div class="ver-acoes">
+    <button id="btnBaixarFrente">⬇ Frente</button>
+    <button id="btnBaixarVerso">⬇ Verso</button>
+    <button id="btnAssinarVer">✍️ Assinar</button>
+    <button class="cheio" id="btnBaixarAmbos">Salvar frente e verso</button>
+  </div>
+</section>
+
+<div class="folha" id="folhaAssin">
+  <div class="folha-caixa">
+    <h3>Assine aqui</h3>
+    <p>Use o dedo (ou o mouse) no quadro branco.</p>
+    <div class="pad"><canvas id="pad"></canvas></div>
+    <div class="folha-botoes">
+      <button type="button" class="btn-sec" id="padCancelar">Cancelar</button>
+      <button type="button" class="btn-sec" id="padLimpar">Limpar</button>
+      <button type="button" class="btn-sec ok" id="padOk">Usar assinatura</button>
+    </div>
+  </div>
+</div>
+
+<div class="aviso" id="aviso"></div>
+
+<!-- Modelo do cartão (copiado para as duas telas) -->
+<template id="modeloCartao">
+  <div class="cartao">
+    <div class="face frente">
+      <div class="faixa">
+        <div class="logo" data-o="logo"></div>
+        <div class="inst">
+          <div class="inst-nome" data-o="inst"></div>
+          <div class="inst-sub" data-o="campus"></div>
+        </div>
+        <div class="tipo" data-o="tipo"></div>
+      </div>
+      <div class="corpo">
+        <div class="foto" data-o="foto"></div>
+        <div class="dados">
+          <div><div class="rot">Nome</div><div class="val nome" data-o="nome"></div></div>
+          <div><div class="rot">Curso</div><div class="val" data-o="curso"></div></div>
+          <div class="grade">
+            <div><div class="rot">Matrícula</div><div class="val mono" data-o="matricula"></div></div>
+            <div><div class="rot">Nascimento</div><div class="val mono" data-o="nasc"></div></div>
+            <div><div class="rot">Validade</div><div class="val mono" data-o="validade"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="selo">ESTU<br>DANTE</div>
+    </div>
+    <div class="face verso">
+      <div class="modelo">Modelo ilustrativo</div>
+      <div class="tarja"></div>
+      <div class="verso-corpo">
+        <p>Este cartão é pessoal e intransferível. Em caso de perda, comunique a secretaria da <b data-o="inst"></b>. Se encontrado, favor devolver à instituição.</p>
+        <div class="barras"><svg preserveAspectRatio="none" data-o="barras"></svg><span data-o="matricula"></span></div>
+        <div class="assin"><div><span data-o="assin"></span>Assinatura do estudante</div><div>Secretaria acadêmica</div></div>
+      </div>
+      <div class="faixa-inf"></div>
+    </div>
+  </div>
+</template>
+
+<script>
+const $ = id => document.getElementById(id);
+const CHAVE = 'carteirinha-v2';
+const PALETA = [
+  ['#1e3a8a','#3b82f6'], ['#064e3b','#10b981'], ['#7f1d1d','#ef4444'],
+  ['#4c1d95','#8b5cf6'], ['#78350f','#f59e0b'], ['#0f172a','#475569'], ['#831843','#ec4899']
+];
+const CAMPOS = ['Nome','Curso','Matricula','Tipo','Nasc','Validade','Inst','Campus'];
+const EXEMPLO = { Nome:'Ana Clara Souza', Curso:'Ciência da Computação', Matricula:'2026104587', Tipo:'Graduação',
+  Nasc:'2004-03-15', Validade:'2027-12', Inst:'Universidade Exemplo', Campus:'Campus Central' };
+let estado = { foto:null, logo:null, assin:null, cor:PALETA[0] };
+
+/* ---------- Montar os dois cartões ---------- */
+const cartoes = ['cenaEditor','cenaVer'].map(id => {
+  const c = $('modeloCartao').content.firstElementChild.cloneNode(true);
+  $(id).appendChild(c);
+  c.addEventListener('click', () => c.classList.toggle('virado'));
+  return c;
+});
+const cartaoVer = cartoes[1];
+
+/* ---------- Persistência ---------- */
+function salvar(){
+  const d = { ...estado };
+  CAMPOS.forEach(c => d[c] = $('in'+c).value);
+  try { localStorage.setItem(CHAVE, JSON.stringify(d)); } catch(e) {}
+}
+function carregar(){
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(CHAVE)); } catch(e) {}
+  const base = d || EXEMPLO;
+  CAMPOS.forEach(c => { if (base[c] !== undefined) $('in'+c).value = base[c]; });
+  if (d){ estado.foto = d.foto || null; estado.logo = d.logo || null; estado.cor = d.cor || PALETA[0]; estado.assin = d.assin || null; }
+}
+
+/* ---------- Formatação ---------- */
+const fmtData = v => { if(!v) return '—'; const [a,m,d] = v.split('-'); return `${d}/${m}/${a}`; };
+const fmtMes  = v => { if(!v) return '—'; const [a,m] = v.split('-'); return `${m}/${a}`; };
+const iniciais = s => s.split(/\s+/).filter(w => w.length > 2).slice(0,3).map(w => w[0]).join('').toUpperCase() || '?';
+
+/* ---------- Código de barras (Code 39) ---------- */
+const C39 = {'0':'000110100','1':'100100001','2':'001100001','3':'101100000','4':'000110001','5':'100110000','6':'001110000','7':'000100101','8':'100100100','9':'001100100','A':'100001001','B':'001001001','C':'101001000','D':'000011001','E':'100011000','F':'001011000','G':'000001101','H':'100001100','I':'001001100','J':'000011100','K':'100000011','L':'001000011','M':'101000010','N':'000010011','O':'100010010','P':'001010010','Q':'000000111','R':'100000110','S':'001000110','T':'000010110','U':'110000001','V':'011000001','W':'111000000','X':'010010001','Y':'110010000','Z':'011010000','-':'010000101','.':'110000100',' ':'011000100','*':'010010100'};
+function barras(txt){
+  const s = '*' + (txt.toUpperCase().replace(/[^0-9A-Z.\- ]/g,'') || '0') + '*';
+  let x = 0, r = '';
+  for (const ch of s){
+    C39[ch].split('').forEach((b,i) => { const w = b === '1' ? 3 : 1; if (i % 2 === 0) r += `<rect x="${x}" y="0" width="${w}" height="40"/>`; x += w; });
+    x += 1;
+  }
+  return { vb:`0 0 ${x} 40`, r };
+}
+
+/* ---------- Render ---------- */
+function render(){
+  const v = c => $('in'+c).value.trim();
+  const inst = v('Inst') || 'Instituição';
+  const textos = {
+    nome: v('Nome') || 'Nome do estudante', curso: v('Curso') || '—', matricula: v('Matricula') || '—',
+    tipo: v('Tipo'), nasc: fmtData(v('Nasc')), validade: fmtMes(v('Validade')), inst, campus: v('Campus')
+  };
+  const bc = barras(v('Matricula'));
+  cartoes.forEach(c => {
+    c.querySelectorAll('[data-o]').forEach(el => {
+      const k = el.dataset.o;
+      if (k in textos) el.textContent = textos[k];
+    });
+    c.querySelector('[data-o=foto]').innerHTML = estado.foto ? `<img src="${estado.foto}" alt="">` : 'Sua foto<br>aqui';
+    c.querySelector('[data-o=logo]').innerHTML = estado.logo ? `<img src="${estado.logo}" alt="">` : iniciais(inst);
+    c.querySelector('[data-o=assin]').innerHTML = estado.assin ? `<img src="${estado.assin}" alt="">` : '';
+    const svg = c.querySelector('[data-o=barras]');
+    svg.setAttribute('viewBox', bc.vb); svg.innerHTML = bc.r;
+  });
+  document.documentElement.style.setProperty('--cor', estado.cor[0]);
+  document.documentElement.style.setProperty('--cor2', estado.cor[1]);
+  pintarUpload('upFoto', estado.foto, 'Trocar foto', 'Sua foto');
+  pintarUpload('upLogo', estado.logo, 'Trocar logo', 'Logo (opcional)');
+  $('assinPrevia').innerHTML = estado.assin ? `<img src="${estado.assin}" alt="">` : 'Sem assinatura';
+  $('btnTirarAssin').style.display = estado.assin ? '' : 'none';
+  pintarPaleta();
+  salvar();
+}
+function pintarUpload(id, img, comTxt, semTxt){
+  const z = $(id);
+  z.classList.toggle('tem', !!img);
+  const ico = z.querySelector('.ico');
+  ico.innerHTML = img ? `<img class="mini" src="${img}" alt="">` : (id === 'upFoto' ? '📷' : '🏛️');
+  z.querySelector('.txt').textContent = img ? comTxt : semTxt;
+}
+
+/* ---------- Paleta ---------- */
+function pintarPaleta(){
+  const box = $('cores'); box.innerHTML = '';
+  PALETA.forEach(p => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.style.background = `linear-gradient(135deg,${p[0]},${p[1]})`;
+    if (p[0] === estado.cor[0] && p[1] === estado.cor[1]) b.classList.add('ativa');
+    b.onclick = () => { estado.cor = p; render(); };
+    box.appendChild(b);
+  });
+  const lb = document.createElement('label');
+  lb.title = 'Cor personalizada'; lb.textContent = '+';
+  const inp = document.createElement('input');
+  inp.type = 'color'; inp.value = estado.cor[1];
+  inp.oninput = e => { estado.cor = [escurecer(e.target.value), e.target.value]; render(); };
+  lb.appendChild(inp); box.appendChild(lb);
+}
+function escurecer(hex){
+  const n = parseInt(hex.slice(1),16);
+  const f = v => Math.round(v * .45).toString(16).padStart(2,'0');
+  return '#' + f(n>>16) + f((n>>8)&255) + f(n&255);
+}
+
+/* ---------- Upload ---------- */
+function lerImagem(file, maxLado, cb){
+  if (!file || !file.type.startsWith('image/')) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, maxLado / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      cb(c.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', .9));
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(file);
+}
+function configurarUpload(zonaId, inputId, chave, maxLado){
+  const zona = $(zonaId), inp = $(inputId);
+  const pegar = f => lerImagem(f, maxLado, d => { estado[chave] = d; render(); });
+  inp.onchange = e => { pegar(e.target.files[0]); inp.value = ''; };
+  ['dragenter','dragover'].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.add('arrastando'); }));
+  ['dragleave','drop'].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.remove('arrastando'); }));
+  zona.addEventListener('drop', e => pegar(e.dataTransfer.files[0]));
+}
+document.querySelectorAll('[data-tirar]').forEach(b => b.addEventListener('click', e => {
+  e.preventDefault(); e.stopPropagation(); estado[b.dataset.tirar] = null; render();
+}));
+
+/* ---------- Navegação entre telas ---------- */
+function irPara(id){
+  document.querySelectorAll('.tela').forEach(t => t.classList.toggle('ativa', t.id === id));
+  window.scrollTo(0, 0);
+  if (id === 'telaVer') cartaoVer.classList.remove('virado');
+  try { history.replaceState(null, '', id === 'telaVer' ? '#pronta' : '#'); } catch(e) {}
+}
+function finalizar(){
+  if (!$('inNome').value.trim()){
+    irPara('telaEditar'); $('inNome').focus(); avisar('Preencha pelo menos o nome'); return;
+  }
+  irPara('telaVer');
+}
+
+/* ---------- Aviso ---------- */
+let tAviso;
+function avisar(msg){
+  const a = $('aviso'); a.textContent = msg; a.classList.add('mostra');
+  clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('mostra'), 2200);
+}
+
+/* ---------- Gerar imagem ---------- */
+async function gerarImagem(lado){
+  const face = cartaoVer.querySelector(lado === 'frente' ? '.frente' : '.verso');
+  const clone = face.cloneNode(true);
+  const L = 1012, A = Math.round(L * 54 / 85.6);
+  Object.assign(clone.style, { position:'fixed', left:'-20000px', top:'0', width:L+'px', height:A+'px',
+    transform:'none', boxShadow:'none', borderRadius:'40px' });
+  document.body.appendChild(clone);
+  try {
+    const canvas = await html2canvas(clone, { scale:2, backgroundColor:null, useCORS:true, logging:false });
+    return await new Promise(res => canvas.toBlob(b => res(new File([b], `carteirinha-${lado}.png`, { type:'image/png' })), 'image/png'));
+  } finally { clone.remove(); }
+}
+function baixarArquivo(file){
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url; a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+async function salvar_(lados){
+  if (typeof html2canvas === 'undefined'){ avisar('Sem internet para gerar a imagem'); return; }
+  const botoes = document.querySelectorAll('.ver-acoes button');
+  botoes.forEach(b => b.disabled = true);
+  avisar('Gerando imagem…');
+  try {
+    const arquivos = [];
+    for (const l of lados) arquivos.push(await gerarImagem(l));
+    // No celular, abre o menu de compartilhar (dá pra "Salvar imagem" na galeria)
+    if (navigator.canShare && navigator.canShare({ files: arquivos }) && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){
+      try { await navigator.share({ files: arquivos, title:'Carteirinha' }); avisar('Pronto!'); }
+      catch(e){ if (e.name !== 'AbortError') arquivos.forEach(baixarArquivo); }
+    } else {
+      arquivos.forEach((f, i) => setTimeout(() => baixarArquivo(f), i * 400));
+      avisar('Imagem salva!');
+    }
+  } catch(e){
+    avisar('Não deu para gerar a imagem');
+  } finally {
+    botoes.forEach(b => b.disabled = false);
+  }
+}
+
+/* ---------- Eventos ---------- */
+CAMPOS.forEach(c => $('in'+c).addEventListener('input', render));
+$('btnFinalizar').onclick = finalizar;
+$('btnVerTopo').onclick = finalizar;
+$('btnEditar').onclick = () => irPara('telaEditar');
+$('btnBaixarFrente').onclick = () => salvar_(['frente']);
+$('btnBaixarVerso').onclick = () => salvar_(['verso']);
+$('btnBaixarAmbos').onclick = () => salvar_(['frente','verso']);
+$('btnLimpar').onclick = () => {
+  if (!confirm('Apagar todos os dados da carteirinha?')) return;
+  CAMPOS.forEach(c => { const el = $('in'+c); el.value = el.tagName === 'SELECT' ? el.options[0].value : ''; });
+  estado = { foto:null, logo:null, assin:null, cor:PALETA[0] };
+  render(); avisar('Tudo apagado');
+};
+configurarUpload('upFoto','inFoto','foto',700);
+configurarUpload('upLogo','inLogo','logo',300);
+
+/* ---------- Assinatura ---------- */
+const pad = $('pad'), ctx = pad.getContext('2d');
+let desenhando = false, rabiscou = false, ultimo = null;
+function prepararPad(){
+  const r = pad.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  pad.width = Math.round(r.width * dpr); pad.height = Math.round(r.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = Math.max(2.2, r.width / 170);
+  rabiscou = false;
+}
+function ponto(e){ const r = pad.getBoundingClientRect(); return { x:e.clientX - r.left, y:e.clientY - r.top }; }
+pad.addEventListener('pointerdown', e => {
+  e.preventDefault(); pad.setPointerCapture(e.pointerId);
+  desenhando = true; ultimo = ponto(e);
+  ctx.beginPath(); ctx.arc(ultimo.x, ultimo.y, ctx.lineWidth / 2, 0, Math.PI * 2); ctx.fillStyle = '#0f172a'; ctx.fill();
+  rabiscou = true;
+});
+pad.addEventListener('pointermove', e => {
+  if (!desenhando) return;
+  e.preventDefault();
+  const p = ponto(e), meio = { x:(ultimo.x + p.x) / 2, y:(ultimo.y + p.y) / 2 };
+  ctx.beginPath(); ctx.moveTo(ultimo.x, ultimo.y); ctx.quadraticCurveTo(ultimo.x, ultimo.y, meio.x, meio.y);
+  ctx.lineTo(p.x, p.y); ctx.stroke();
+  ultimo = p;
+});
+['pointerup','pointercancel','pointerleave'].forEach(ev => pad.addEventListener(ev, () => desenhando = false));
+
+function recortar(){
+  // Corta as bordas vazias para a assinatura encaixar certinho no cartão
+  const { width:w, height:h } = pad, dados = ctx.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    if (dados[(y * w + x) * 4 + 3] > 10){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  if (x1 <= x0) return null;
+  const m = 6, c = document.createElement('canvas');
+  c.width = x1 - x0 + m * 2; c.height = y1 - y0 + m * 2;
+  c.getContext('2d').drawImage(pad, x0 - m, y0 - m, c.width, c.height, 0, 0, c.width, c.height);
+  return c.toDataURL('image/png');
+}
+function abrirAssinatura(){
+  $('folhaAssin').classList.add('aberta');
+  document.body.style.overflow = 'hidden';
+  requestAnimationFrame(prepararPad);
+}
+function fecharAssinatura(){
+  $('folhaAssin').classList.remove('aberta');
+  document.body.style.overflow = '';
+}
+$('btnAssinar').onclick = abrirAssinatura;
+$('btnAssinarVer').onclick = abrirAssinatura;
+$('padCancelar').onclick = fecharAssinatura;
+$('padLimpar').onclick = prepararPad;
+$('padOk').onclick = () => {
+  if (!rabiscou){ avisar('Faça sua assinatura no quadro'); return; }
+  estado.assin = recortar(); fecharAssinatura(); render();
+  cartoes.forEach(c => c.classList.add('virado'));
+  avisar('Assinatura adicionada');
+};
+$('btnTirarAssin').onclick = () => { estado.assin = null; render(); };
+$('folhaAssin').addEventListener('click', e => { if (e.target.id === 'folhaAssin') fecharAssinatura(); });
+window.addEventListener('resize', () => { if ($('folhaAssin').classList.contains('aberta') && !rabiscou) prepararPad(); });
+
+carregar();
+render();
+if (location.hash === '#pronta' && $('inNome').value.trim()) irPara('telaVer');
+</script>
+</body>
+</html>
