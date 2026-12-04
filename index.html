@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Carteirinha">
 <title>Carteirinha Universitária</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
   :root{
@@ -111,18 +111,8 @@
   .ver-topo button{background:rgba(255,255,255,.08);border:none;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;font-weight:600}
   .ver-topo span{font-size:14px;color:var(--sub);font-weight:500}
   .ver-palco{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:12px 16px}
-  .ver-palco .cena{max-width:min(560px,calc((100dvh - 260px) * 1.585))}
+  .ver-palco .cena{max-width:min(620px,calc((100dvh - 160px) * 1.585))}
   .ver-palco .dica{font-size:13px}
-  .ver-acoes{
-    display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 16px calc(18px + var(--safe-b));
-    max-width:560px;width:100%;margin:0 auto;
-  }
-  .ver-acoes button{
-    padding:15px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06);
-    color:#fff;font-size:14.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;
-  }
-  .ver-acoes button.cheio{grid-column:1/-1;background:linear-gradient(120deg,var(--cor) 0%,var(--cor2) 100%);border:none}
-  .ver-acoes button:disabled{opacity:.5}
 
   .aviso{
     position:fixed;left:50%;top:calc(70px + var(--safe-t));transform:translate(-50%,-20px);opacity:0;
@@ -176,6 +166,7 @@
   .faixa-inf{position:absolute;left:0;right:0;bottom:0;height:5%;background:linear-gradient(120deg,var(--cor) 0%,var(--cor2) 100%)}
   .modelo{position:absolute;right:5cqw;top:3%;font-size:1.3cqw;letter-spacing:.08em;color:#cbd5e1;font-weight:500}
   .assin div{position:relative}
+  .assin .assin-sec{position:absolute;left:50%;bottom:100%;transform:translateX(-50%) rotate(-6deg);font-family:'Mrs Saint Delafield','Snell Roundhand','Segoe Script','Brush Script MT',cursive;font-size:6.2cqw;line-height:1;color:#1e293b;white-space:nowrap;margin-bottom:-.6cqw;border:none;padding:0}
   .assin img{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);height:7cqw;max-width:100%;object-fit:contain}
 
   /* ================= ASSINATURA ================= */
@@ -183,6 +174,7 @@
     background:#fff;border-radius:12px;height:80px;display:grid;place-items:center;color:#94a3b8;font-size:14px;overflow:hidden;
   }
   .assin-previa img{max-height:66px;max-width:90%}
+  .baixar button:disabled{opacity:.5}
   .btn-sec{
     padding:13px;border-radius:12px;border:1px solid var(--borda);background:var(--campo);color:var(--texto);font-size:15px;font-weight:600;
   }
@@ -201,7 +193,6 @@
   .pad::after{content:'';position:absolute;left:8%;right:8%;bottom:24%;border-top:1.5px dashed #cbd5e1;pointer-events:none}
   .folha-botoes{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px}
   .folha-botoes .ok{background:linear-gradient(120deg,var(--cor) 0%,var(--cor2) 100%);border:none;color:#fff}
-  .ver-acoes{grid-template-columns:1fr 1fr 1fr}
 </style>
 </head>
 <body>
@@ -272,6 +263,15 @@
         <div class="cores" id="cores"></div>
       </div>
 
+      <div class="grupo baixar">
+        <h2>Baixar imagem</h2>
+        <div class="linha">
+          <button type="button" class="btn-sec" id="btnBaixarFrente">⬇ Frente</button>
+          <button type="button" class="btn-sec" id="btnBaixarVerso">⬇ Verso</button>
+        </div>
+        <button type="button" class="btn-sec" id="btnBaixarAmbos">⬇ Frente e verso</button>
+      </div>
+
       <button class="limpar" id="btnLimpar">Apagar tudo e começar de novo</button>
     </div>
   </div>
@@ -289,12 +289,6 @@
   <div class="ver-palco">
     <div class="cena" id="cenaVer"></div>
     <div class="dica">Toque no cartão para virar</div>
-  </div>
-  <div class="ver-acoes">
-    <button id="btnBaixarFrente">⬇ Frente</button>
-    <button id="btnBaixarVerso">⬇ Verso</button>
-    <button id="btnAssinarVer">✍️ Assinar</button>
-    <button class="cheio" id="btnBaixarAmbos">Salvar frente e verso</button>
   </div>
 </section>
 
@@ -344,7 +338,7 @@
       <div class="verso-corpo">
         <p>Este cartão é pessoal e intransferível. Em caso de perda, comunique a secretaria da <b data-o="inst"></b>. Se encontrado, favor devolver à instituição.</p>
         <div class="barras"><svg preserveAspectRatio="none" data-o="barras"></svg><span data-o="matricula"></span></div>
-        <div class="assin"><div><span data-o="assin"></span>Assinatura do estudante</div><div>Secretaria acadêmica</div></div>
+        <div class="assin"><div><span data-o="assin"></span>Assinatura do estudante</div><div><span class="assin-sec">Helena M. Prado</span>Secretaria acadêmica</div></div>
       </div>
       <div class="faixa-inf"></div>
     </div>
@@ -516,7 +510,7 @@ function avisar(msg){
 
 /* ---------- Gerar imagem ---------- */
 async function gerarImagem(lado){
-  const face = cartaoVer.querySelector(lado === 'frente' ? '.frente' : '.verso');
+  const face = cartoes[0].querySelector(lado === 'frente' ? '.frente' : '.verso');
   const clone = face.cloneNode(true);
   const L = 1012, A = Math.round(L * 54 / 85.6);
   Object.assign(clone.style, { position:'fixed', left:'-20000px', top:'0', width:L+'px', height:A+'px',
@@ -536,7 +530,7 @@ function baixarArquivo(file){
 }
 async function salvar_(lados){
   if (typeof html2canvas === 'undefined'){ avisar('Sem internet para gerar a imagem'); return; }
-  const botoes = document.querySelectorAll('.ver-acoes button');
+  const botoes = document.querySelectorAll('.baixar button');
   botoes.forEach(b => b.disabled = true);
   avisar('Gerando imagem…');
   try {
@@ -625,7 +619,6 @@ function fecharAssinatura(){
   document.body.style.overflow = '';
 }
 $('btnAssinar').onclick = abrirAssinatura;
-$('btnAssinarVer').onclick = abrirAssinatura;
 $('padCancelar').onclick = fecharAssinatura;
 $('padLimpar').onclick = prepararPad;
 $('padOk').onclick = () => {
